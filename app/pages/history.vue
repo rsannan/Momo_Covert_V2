@@ -5,7 +5,7 @@
       <TransactionRow v-for="tx in transactions" :key="tx.id" :tx="tx" />
       <p v-if="!transactions.length" class="empty">No transactions yet.</p>
     </Screen>
-    <BottomNav />
+    <BottomNav active="history" />
   </div>
 </template>
 
@@ -20,6 +20,7 @@ onMounted(() => {
 .root {
   position: relative;
   min-height: 100%;
+  height: 100%;
 }
 
 .empty {

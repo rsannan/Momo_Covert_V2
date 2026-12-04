@@ -1,97 +1,222 @@
 <template>
-  <Screen scroll>
-    <ScreenHeader
-      :title="done ? 'MoMo Safety is on' : 'MoMo Safety'"
-      :subtitle="done ? 'Your Safety PIN is ready.' : 'A second PIN opens a decoy wallet.'"
-      back
-      @back="navigateTo(done ? '/home' : '/security')"
-    />
+  <div class="page">
+    <Screen scroll>
+      <ScreenHeader title="MoMo Safety" back @back="navigateTo('/security')" />
 
-    <div v-if="done" class="done">
-      <p>Same success screen in every session. The server decides what stuck.</p>
-      <PrimaryButton @click="navigateTo('/home')">Back to home</PrimaryButton>
-    </div>
-
-    <div v-else class="stack">
-      <section>
-        <h2>1. Choose a plan</h2>
-        <div class="plans">
-          <button
-            v-for="item in plans"
-            :key="item.id"
-            type="button"
-            class="plan"
-            :class="{ active: plan === item.id }"
-            @click="plan = item.id"
-          >
-            <strong>{{ item.title }}</strong>
-            <span>{{ item.price }}</span>
-            <small>{{ item.note }}</small>
-          </button>
+      <!-- PIN gate -->
+      <template v-if="phase === 'locked'">
+        <p class="gate-copy">Enter your MoMo PIN to continue.</p>
+        <div class="gate-pin">
+          <PinDots :filled="gatePin.length" :error="Boolean(gateError)" />
+          <p v-if="gateBusy" class="status">Checking PIN…</p>
+          <p v-else-if="gateError" class="error">{{ gateError }}</p>
+          <p v-else class="status">Confirm it’s you before opening MoMo Safety.</p>
         </div>
-      </section>
+        <Keypad
+          :disabled="gateBusy"
+          @digit="onGateDigit"
+          @backspace="gatePin = gatePin.slice(0, -1)"
+        />
+      </template>
 
-      <section>
-        <h2>2. Confirm with MoMo PIN</h2>
-        <label class="field">
-          <span>Current MoMo PIN</span>
-          <input v-model="pin" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
-        </label>
-      </section>
+      <template v-else-if="phase === 'done'">
+        <div class="success">
+          <div class="check">✓</div>
+          <h2>{{ successTitle }}</h2>
+          <p>{{ successText }}</p>
+          <div class="summary">
+            <div class="summary__row">
+              <span>Plan</span>
+              <strong>{{ planLabel(plan) }}</strong>
+            </div>
+            <div class="summary__row">
+              <span>Shown balance</span>
+              <strong>{{ displaySummary }}</strong>
+            </div>
+            <div class="summary__row summary__row--last">
+              <span>Status</span>
+              <strong class="ok">Active</strong>
+            </div>
+          </div>
+          <PrimaryButton @click="navigateTo('/home')">Done</PrimaryButton>
+        </div>
+      </template>
 
-      <section>
-        <h2>3. Set Safety PIN</h2>
-        <label class="field">
-          <span>Safety PIN</span>
-          <input v-model="safetyPin" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
-        </label>
-        <label class="field">
-          <span>Confirm Safety PIN</span>
-          <input v-model="confirmPin" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
-        </label>
-      </section>
+      <!-- Manage (real subscribed, unlocked with primary PIN) -->
+      <template v-else-if="phase === 'manage'">
+        <div class="active-card">
+          <div class="active-card__top">
+            <span class="pill">Active</span>
+            <span class="pill pill--soft">{{ planLabel(currentPlan) }}</span>
+          </div>
+          <p class="active-card__title">MoMo Safety</p>
+          <div class="active-card__grid">
+            <div>
+              <span>Shown balance</span>
+              <strong>{{ currentDecoyLabel }}</strong>
+            </div>
+            <div>
+              <span>Safety PIN</span>
+              <strong>Enabled</strong>
+            </div>
+          </div>
+        </div>
 
-      <section>
-        <h2>4. Decoy balance</h2>
-        <div class="tabs">
-          <button type="button" :class="{ active: displayKind === 'flat' }" @click="displayKind = 'flat'">
-            Flat amount
-          </button>
+        <section class="block">
           <button
             type="button"
-            :class="{ active: displayKind === 'percent' }"
-            @click="displayKind = 'percent'"
+            class="dropdown"
+            :class="{ 'dropdown--open': showPlanPicker }"
+            :aria-expanded="showPlanPicker"
+            @click="showPlanPicker = !showPlanPicker"
           >
-            Percentage
+            <div>
+              <p class="dropdown__label">Add to plan</p>
+              <p class="dropdown__value">{{ planLabel(plan) }} · optional</p>
+            </div>
+            <span class="dropdown__chevron" aria-hidden="true">{{ showPlanPicker ? '▴' : '▾' }}</span>
           </button>
-        </div>
-        <label v-if="displayKind === 'flat'" class="field">
-          <span>Decoy balance (GHS)</span>
-          <input v-model="flatAmount" inputmode="decimal" placeholder="24.50" />
-        </label>
-        <label v-else class="field">
-          <span>Percent of real balance</span>
-          <input v-model="percentAmount" inputmode="numeric" maxlength="3" placeholder="10" />
-        </label>
-        <p class="hint">Preview: {{ displaySummary }}</p>
-      </section>
+          <div v-if="showPlanPicker" class="dropdown__panel">
+            <p class="dropdown__hint">Extra time is added on top of your active subscription.</p>
+            <PlanPicker v-model="plan" :plans="plans" :current-plan="currentPlan" />
+          </div>
+        </section>
 
-      <p v-if="error" class="error">{{ error }}</p>
-      <PrimaryButton :loading="saving" @click="submit">
-        {{ active ? 'Update MoMo Safety' : 'Activate MoMo Safety' }}
-      </PrimaryButton>
-    </div>
-  </Screen>
+        <section class="block">
+          <div class="step">
+            <span>1</span>
+            <div>
+              <h3>Confirm with your MoMo PIN</h3>
+              <p>Required to save any change.</p>
+            </div>
+          </div>
+          <label class="field">
+            <span>Current MoMo PIN</span>
+            <input v-model="pin" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
+          </label>
+        </section>
+
+        <section class="block">
+          <div class="step">
+            <span>2</span>
+            <div>
+              <h3>Safety PIN (optional)</h3>
+              <p>Leave blank to keep your current Safety PIN.</p>
+            </div>
+          </div>
+          <label class="field">
+            <span>New Safety PIN</span>
+            <input v-model="safetyPin" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
+          </label>
+          <label class="field">
+            <span>Confirm Safety PIN</span>
+            <input v-model="confirmPin" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
+          </label>
+        </section>
+
+        <section class="block">
+          <div class="step">
+            <span>3</span>
+            <div>
+              <h3>Shown balance (optional)</h3>
+              <p>Edit only if you want to change what appears with the Safety PIN.</p>
+            </div>
+          </div>
+          <DisplayFields
+            v-model:kind="displayKind"
+            v-model:flat-amount="flatAmount"
+            v-model:percent-amount="percentAmount"
+            :preview="displaySummary"
+          />
+        </section>
+
+        <p v-if="error" class="error">{{ error }}</p>
+        <PrimaryButton :loading="saving" @click="submit">Save changes</PrimaryButton>
+      </template>
+
+      <!-- Setup (real first-time OR covert decoy) -->
+      <template v-else>
+        <section class="block">
+          <div class="step">
+            <span>1</span>
+            <div>
+              <h3>Choose a plan</h3>
+              <p>Pick a MoMo Safety plan to get started.</p>
+            </div>
+          </div>
+          <PlanPicker v-model="plan" :plans="plans" />
+        </section>
+
+        <section class="block">
+          <div class="step">
+            <span>2</span>
+            <div>
+              <h3>Confirm with your MoMo PIN</h3>
+              <p>Required to activate.</p>
+            </div>
+          </div>
+          <label class="field">
+            <span>Current MoMo PIN</span>
+            <input v-model="pin" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
+          </label>
+        </section>
+
+        <section class="block">
+          <div class="step">
+            <span>3</span>
+            <div>
+              <h3>Create your Safety PIN</h3>
+              <p>Must differ from your MoMo PIN.</p>
+            </div>
+          </div>
+          <label class="field">
+            <span>New Safety PIN</span>
+            <input v-model="safetyPin" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
+          </label>
+          <label class="field">
+            <span>Confirm Safety PIN</span>
+            <input v-model="confirmPin" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
+          </label>
+        </section>
+
+        <section class="block">
+          <div class="step">
+            <span>4</span>
+            <div>
+              <h3>Balance shown under pressure</h3>
+              <p>This is what appears if your Safety PIN is used.</p>
+            </div>
+          </div>
+          <DisplayFields
+            v-model:kind="displayKind"
+            v-model:flat-amount="flatAmount"
+            v-model:percent-amount="percentAmount"
+            :preview="displaySummary"
+          />
+        </section>
+
+        <p v-if="error" class="error">{{ error }}</p>
+        <PrimaryButton :loading="saving" @click="submit">Activate MoMo Safety</PrimaryButton>
+      </template>
+    </Screen>
+  </div>
 </template>
 
 <script setup lang="ts">
-const { security, loadSecurity, subscribeSafety } = useSession()
+const { unlockSafety, subscribeSafety } = useSession()
+
+type Phase = 'locked' | 'manage' | 'setup' | 'done'
 
 const plans = [
-  { id: '1', title: '1 month', price: 'GHS 5', note: 'Monthly' },
-  { id: '3', title: '3 months', price: 'GHS 12', note: 'Popular' },
-  { id: '12', title: '12 months', price: 'GHS 40', note: 'Best value' },
-] as const
+  { id: '1' as const, title: '1 month', price: 'GHS 5', note: 'Monthly', badge: undefined as string | undefined },
+  { id: '3' as const, title: '3 months', price: 'GHS 12', note: 'Save GHS 3', badge: 'Popular' },
+  { id: '12' as const, title: '12 months', price: 'GHS 40', note: 'Save GHS 20', badge: undefined },
+]
+
+const phase = ref<Phase>('locked')
+const gatePin = ref('')
+const gateBusy = ref(false)
+const gateError = ref<string | null>(null)
 
 const plan = ref<'1' | '3' | '12'>('3')
 const pin = ref('')
@@ -101,10 +226,20 @@ const displayKind = ref<'flat' | 'percent'>('flat')
 const flatAmount = ref('24.50')
 const percentAmount = ref('10')
 const saving = ref(false)
-const done = ref(false)
 const error = ref<string | null>(null)
+const showPlanPicker = ref(false)
+const currentPlan = ref<'1' | '3' | '12' | null>(null)
+const currentDecoyLabel = ref('—')
+const wasManage = ref(false)
+const changedPin = ref(false)
+const changedPlan = ref(false)
+const changedDisplay = ref(false)
+const initialDisplayKind = ref<'flat' | 'percent' | null>(null)
+const initialDisplayValue = ref<number | null>(null)
 
-const active = computed(() => security.value?.safetyActive ?? false)
+function planLabel(id: string | null | undefined) {
+  return plans.find((item) => item.id === id)?.title ?? 'Monthly'
+}
 
 const displaySummary = computed(() => {
   if (displayKind.value === 'flat') {
@@ -115,17 +250,73 @@ const displaySummary = computed(() => {
   return Number.isFinite(percent) && percent > 0 ? `${percent}% of balance` : '—'
 })
 
-onMounted(async () => {
-  await loadSecurity()
-  if (security.value?.displayKind && security.value.displayValue != null) {
-    displayKind.value = security.value.displayKind
-    if (security.value.displayKind === 'flat') {
-      flatAmount.value = (security.value.displayValue / 100).toFixed(2)
+const successTitle = computed(() => {
+  if (!wasManage.value) return "You're covered"
+  if (changedPlan.value) return 'Plan updated'
+  return 'Settings saved'
+})
+
+const successText = computed(() => {
+  if (!wasManage.value) return 'MoMo Safety is active on this wallet.'
+  if (changedPin.value && changedDisplay.value) return 'Your Safety PIN and shown balance were updated.'
+  if (changedPin.value) return 'Your Safety PIN was updated.'
+  if (changedDisplay.value) return 'Your shown balance was updated.'
+  if (changedPlan.value) return 'Extra time was added to your MoMo Safety plan.'
+  return 'Your MoMo Safety settings were saved.'
+})
+
+function applySafety(safety: {
+  safetyActive: boolean
+  plan: string | null
+  displayKind: 'flat' | 'percent' | null
+  displayValue: number | null
+}) {
+  if (safety.plan === '1' || safety.plan === '3' || safety.plan === '12') {
+    plan.value = safety.plan
+    currentPlan.value = safety.plan
+  }
+  if (safety.displayKind && safety.displayValue != null) {
+    displayKind.value = safety.displayKind
+    initialDisplayKind.value = safety.displayKind
+    initialDisplayValue.value = safety.displayValue
+    if (safety.displayKind === 'flat') {
+      flatAmount.value = (safety.displayValue / 100).toFixed(2)
+      currentDecoyLabel.value = formatGhs(safety.displayValue)
     } else {
-      percentAmount.value = String(security.value.displayValue)
+      percentAmount.value = String(safety.displayValue)
+      currentDecoyLabel.value = `${safety.displayValue}% of balance`
     }
   }
-})
+}
+
+async function unlockWithPin(value: string) {
+  if (gateBusy.value) return
+  gateBusy.value = true
+  gateError.value = null
+  try {
+    const data = await unlockSafety(value)
+    applySafety(data.safety)
+    wasManage.value = data.view === 'manage'
+    phase.value = data.view
+    gatePin.value = ''
+  } catch (caught: unknown) {
+    gateError.value =
+      apiStatus(caught) === 'invalid_credentials'
+        ? 'That PIN is not correct. Try again.'
+        : 'Could not open MoMo Safety. Try again.'
+    gatePin.value = ''
+  } finally {
+    gateBusy.value = false
+  }
+}
+
+function onGateDigit(digit: string) {
+  if (gateBusy.value) return
+  const next = `${gatePin.value}${digit}`.slice(0, 4)
+  gatePin.value = next
+  gateError.value = null
+  if (next.length === 4) void unlockWithPin(next)
+}
 
 async function submit() {
   if (saving.value) return
@@ -137,13 +328,19 @@ async function submit() {
   }
 
   const changingPin = safetyPin.value.length > 0 || confirmPin.value.length > 0
-  if (!active.value || changingPin) {
+  const requireNewPin = phase.value === 'setup' || changingPin
+  if (requireNewPin) {
     if (!/^\d{4}$/.test(safetyPin.value) || safetyPin.value !== confirmPin.value) {
-      error.value = active.value
-        ? 'Enter a matching new Safety PIN, or leave both blank.'
-        : 'Enter a matching 4-digit Safety PIN.'
+      error.value =
+        phase.value === 'manage'
+          ? 'Enter a matching new Safety PIN, or leave both blank.'
+          : 'Enter a matching 4-digit Safety PIN.'
       return
     }
+  }
+
+  if (phase.value === 'manage' && !showPlanPicker.value && currentPlan.value) {
+    plan.value = currentPlan.value
   }
 
   const displayValue =
@@ -158,6 +355,14 @@ async function submit() {
 
   saving.value = true
   try {
+    changedPin.value = Boolean(safetyPin.value)
+    changedPlan.value = Boolean(
+      phase.value === 'manage' && showPlanPicker.value && currentPlan.value && plan.value !== currentPlan.value,
+    )
+    changedDisplay.value =
+      initialDisplayKind.value !== displayKind.value ||
+      Number(initialDisplayValue.value) !== displayValue
+
     await subscribeSafety({
       plan: plan.value,
       pin: pin.value,
@@ -165,7 +370,10 @@ async function submit() {
       displayKind: displayKind.value,
       displayValue,
     })
-    done.value = true
+    pin.value = ''
+    safetyPin.value = ''
+    confirmPin.value = ''
+    phase.value = 'done'
   } catch (caught: unknown) {
     const messages: Record<string, string> = {
       invalid_credentials: 'That MoMo PIN is not correct.',
@@ -182,38 +390,172 @@ async function submit() {
 </script>
 
 <style scoped>
-.stack {
-  display: grid;
-  gap: 24px;
+.page {
+  height: 100%;
+  min-height: 100%;
 }
 
-h2 {
-  margin: 0 0 12px;
+.gate-copy {
+  margin: 8px 0 24px;
+  color: var(--ink-soft);
   font-size: 15px;
 }
 
-.plans {
-  display: grid;
-  gap: 8px;
+.gate-pin {
+  text-align: center;
+  margin-bottom: 24px;
 }
 
-.plan {
+.status {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+.active-card {
+  margin-bottom: 20px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--success-soft);
+  border: 1px solid rgba(18, 137, 79, 0.18);
+}
+
+.active-card__top {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--success);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pill--soft {
+  background: rgba(18, 137, 79, 0.12);
+  color: var(--success);
+}
+
+.active-card__title {
+  margin: 12px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.active-card__grid {
   display: grid;
-  gap: 2px;
-  text-align: left;
-  padding: 14px;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.active-card__grid span {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+
+.active-card__grid strong {
+  font-size: 14px;
+}
+
+.dropdown {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface);
   cursor: pointer;
+  text-align: left;
 }
 
-.plan.active {
+.dropdown--open {
   border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
-.plan small {
+.dropdown__label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dropdown__value {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.dropdown__chevron {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.dropdown__panel {
+  border: 1px solid var(--ink);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  padding: 12px;
+  background: var(--surface);
+}
+
+.dropdown__hint {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.block {
+  margin-bottom: 24px;
+}
+
+.step {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.step > span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.step h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.step p {
+  margin: 4px 0 0;
+  font-size: 12px;
   color: var(--ink-faint);
 }
 
@@ -234,47 +576,69 @@ h2 {
   background: var(--surface);
 }
 
-.tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+.error {
+  color: var(--danger);
+  font-size: 13px;
   margin-bottom: 12px;
 }
 
-.tabs button {
-  height: 40px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.tabs button.active {
-  background: var(--ink);
-  color: white;
-  border-color: var(--ink);
-}
-
-.hint,
-.error {
-  font-size: 13px;
-}
-
-.hint {
-  color: var(--ink-faint);
-}
-
-.error {
-  color: var(--danger);
-}
-
-.done {
+.success {
   display: grid;
-  gap: 16px;
+  gap: 12px;
+  padding-bottom: 24px;
 }
 
-.done p {
+.check {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--brand);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  font-weight: 800;
+  margin: 8px auto 0;
+}
+
+.success h2 {
+  margin: 0;
+  text-align: center;
+  font-size: 24px;
+}
+
+.success > p {
+  margin: 0;
+  text-align: center;
   color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.summary {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  padding: 4px 16px;
+}
+
+.summary__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.summary__row span {
+  color: var(--ink-soft);
+}
+
+.summary__row--last {
+  border-bottom: 0;
+}
+
+.ok {
+  color: var(--success);
 }
 </style>

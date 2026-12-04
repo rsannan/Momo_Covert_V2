@@ -41,7 +41,7 @@
         <PrimaryButton @click="startReview">Continue</PrimaryButton>
       </template>
     </Screen>
-    <BottomNav />
+    <BottomNav active="home" />
   </div>
 </template>
 
@@ -119,6 +119,7 @@ function onBack() {
 .root {
   position: relative;
   min-height: 100%;
+  height: 100%;
 }
 
 .field {

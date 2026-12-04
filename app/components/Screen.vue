@@ -1,6 +1,6 @@
 <template>
   <div class="screen" :class="{ 'screen--nav': withNav }">
-    <div class="screen__inner" :class="{ 'screen__inner--scroll': scroll }">
+    <div class="screen__inner">
       <slot />
     </div>
   </div>
@@ -15,8 +15,13 @@ defineProps<{
 
 <style scoped>
 .screen {
+  height: 100%;
   min-height: 100%;
   background: var(--surface-alt);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .screen--nav {
@@ -25,9 +30,6 @@ defineProps<{
 
 .screen__inner {
   padding: var(--space-md);
-}
-
-.screen__inner--scroll {
-  overflow-y: auto;
+  padding-bottom: calc(var(--space-xl) + env(safe-area-inset-bottom));
 }
 </style>

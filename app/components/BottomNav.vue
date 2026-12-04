@@ -1,26 +1,39 @@
 <template>
   <nav class="nav">
-    <NuxtLink
+    <button
       v-for="item in items"
-      :key="item.to"
-      :to="item.to"
+      :key="item.key"
+      type="button"
       class="item"
-      :class="{ 'item--active': route.path === item.to }"
+      :class="{ 'item--active': item.key === active }"
+      @click="onSelect(item.key)"
     >
       <span class="icon">{{ item.icon }}</span>
       <span>{{ item.label }}</span>
-    </NuxtLink>
+    </button>
   </nav>
 </template>
 
 <script setup lang="ts">
-const route = useRoute()
-const items = [
-  { to: '/home', label: 'Home', icon: '⌂' },
-  { to: '/send', label: 'Send', icon: '↗' },
-  { to: '/history', label: 'History', icon: '≡' },
-  { to: '/security', label: 'Security', icon: '◎' },
+type Tab = 'home' | 'history' | 'profile'
+
+defineProps<{ active: Tab }>()
+
+const emit = defineEmits<{ select: [Tab] }>()
+const { openProfile } = useProfileSheet()
+
+const items: Array<{ key: Tab; label: string; icon: string }> = [
+  { key: 'home', label: 'Home', icon: '⌂' },
+  { key: 'history', label: 'History', icon: '≡' },
+  { key: 'profile', label: 'Profile', icon: '☺' },
 ]
+
+function onSelect(tab: Tab) {
+  emit('select', tab)
+  if (tab === 'home') void navigateTo('/home')
+  else if (tab === 'history') void navigateTo('/history')
+  else openProfile()
+}
 </script>
 
 <style scoped>
@@ -29,9 +42,10 @@ const items = [
   left: 0;
   right: 0;
   bottom: 0;
+  z-index: 10;
   height: 72px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   background: var(--surface);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
@@ -43,10 +57,12 @@ const items = [
   align-items: center;
   justify-content: center;
   gap: 4px;
-  text-decoration: none;
+  border: 0;
+  background: transparent;
   color: var(--ink-faint);
   font-size: 11px;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .item--active {

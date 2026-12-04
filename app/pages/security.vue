@@ -1,7 +1,12 @@
 <template>
   <div class="root">
-    <Screen scroll with-nav>
-      <ScreenHeader title="Security centre" subtitle="Protect your MoMo wallet" />
+    <Screen scroll>
+      <ScreenHeader
+        title="Security centre"
+        subtitle="Protect your MoMo wallet"
+        back
+        @back="navigateTo('/home')"
+      />
       <div class="group">
         <SettingsRow
           title="MoMo Safety"
@@ -13,7 +18,6 @@
       </div>
       <p v-if="toast" class="toast">{{ toast }}</p>
     </Screen>
-    <BottomNav />
   </div>
 </template>
 
@@ -25,7 +29,7 @@ const safetySubtitle = computed(() => {
   if (!security.value) return 'Loading…'
   return security.value.safetyActive
     ? 'Active · Safety PIN enabled'
-    : 'Set a Safety PIN for duress'
+    : 'Set up MoMo Safety'
 })
 
 onMounted(() => {
@@ -33,8 +37,8 @@ onMounted(() => {
 })
 
 watch(toast, (value) => {
-  if (!value) return
-  window.setTimeout(() => {
+  if (!value || !import.meta.client) return
+  setTimeout(() => {
     if (toast.value === value) toast.value = ''
   }, 1800)
 })
@@ -43,6 +47,7 @@ watch(toast, (value) => {
 <style scoped>
 .root {
   position: relative;
+  height: 100%;
   min-height: 100%;
 }
 

@@ -130,6 +130,18 @@ export function useSession() {
     security.value = await $fetch<SafetyOverview>('/api/safety')
   }
 
+  async function unlockSafety(pin: string) {
+    const data = await $fetch<{
+      view: 'manage' | 'setup'
+      safety: SafetyOverview
+    }>('/api/safety/unlock', {
+      method: 'POST',
+      body: { pin },
+    })
+    security.value = data.safety
+    return data
+  }
+
   async function subscribeSafety(input: {
     plan: string
     pin: string
@@ -156,6 +168,7 @@ export function useSession() {
     transfer,
     receive,
     loadSecurity,
+    unlockSafety,
     subscribeSafety,
   }
 }

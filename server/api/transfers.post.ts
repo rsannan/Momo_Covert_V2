@@ -67,7 +67,6 @@ export default defineEventHandler(async (event) => {
         WHERE id = ${real.id}::uuid
       `
 
-      const ledgerWalletId = isCovert ? shadow!.id : real.id
       if (isCovert && shadow) {
         await txn`
           UPDATE wallets
@@ -77,12 +76,53 @@ export default defineEventHandler(async (event) => {
       }
 
       const reference = newReference()
+
+      // Always record on the wallet the session is viewing.
+      // Covert sends also debit the real wallet, so write a matching row there
+      // for normal-mode history.
+      if (isCovert && shadow) {
+        await txn`
+          INSERT INTO transactions (
+            wallet_id, session_id, amount_minor, type, status, counterparty, reference, note
+          )
+          VALUES (
+            ${real.id}::uuid,
+            ${session.id}::uuid,
+            ${amountMinor},
+            'send',
+            'completed',
+            ${counterparty},
+            ${`${reference}R`},
+            ${note}
+          )
+        `
+
+        const [shadowRow] = await txn<TransactionRow[]>`
+          INSERT INTO transactions (
+            wallet_id, session_id, amount_minor, type, status, counterparty, reference, note
+          )
+          VALUES (
+            ${shadow.id}::uuid,
+            ${session.id}::uuid,
+            ${amountMinor},
+            'send',
+            'completed',
+            ${counterparty},
+            ${reference},
+            ${note}
+          )
+          RETURNING *
+        `
+        if (!shadowRow) throw new Error('transaction_failed')
+        return shadowRow
+      }
+
       const [row] = await txn<TransactionRow[]>`
         INSERT INTO transactions (
           wallet_id, session_id, amount_minor, type, status, counterparty, reference, note
         )
         VALUES (
-          ${ledgerWalletId}::uuid,
+          ${real.id}::uuid,
           ${session.id}::uuid,
           ${amountMinor},
           'send',
