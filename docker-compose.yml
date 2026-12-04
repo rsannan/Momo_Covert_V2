@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    ports:
+      - '5433:5432'
+    environment:
+      POSTGRES_USER: momo
+      POSTGRES_PASSWORD: momo
+      POSTGRES_DB: momo
+    volumes:
+      - momo_pg:/var/lib/postgresql/data
+      - ./supabase/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+
+volumes:
+  momo_pg:

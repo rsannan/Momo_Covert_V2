@@ -1,0 +1,82 @@
+:root {
+  --brand: #ffcc00;
+  --brand-pressed: #e9ba00;
+  --ink: #0b0b0c;
+  --ink-soft: #4a4a50;
+  --ink-faint: #8a8a92;
+  --surface: #ffffff;
+  --surface-alt: #f5f5f7;
+  --border: #e7e7ea;
+  --success: #12894f;
+  --success-soft: #e8f5ee;
+  --danger: #c62828;
+  --danger-soft: #fdecec;
+  --on-brand: #0b0b0c;
+  --overlay: rgba(11, 11, 12, 0.55);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-xxl: 48px;
+  --font: "Sora", "Avenir Next", "Segoe UI", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#__nuxt {
+  margin: 0;
+  min-height: 100%;
+  background: #1a1a1c;
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background:
+    radial-gradient(circle at top, #2a2a2e 0%, #1a1a1c 55%),
+    #1a1a1c;
+}
+
+.phone-frame {
+  width: 100%;
+  max-width: 390px;
+  min-height: 100dvh;
+  background: var(--surface-alt);
+  position: relative;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+@media (min-width: 480px) {
+  .app-shell {
+    padding: 24px 0;
+  }
+
+  .phone-frame {
+    min-height: calc(100dvh - 48px);
+    border-radius: 28px;
+    overflow: hidden;
+  }
+}
