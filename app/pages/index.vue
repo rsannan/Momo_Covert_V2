@@ -1,33 +1,40 @@
 <template>
   <Screen scroll>
-    <div class="brand">
-      <div class="mark">MoMo</div>
-      <span>MTN Mobile Money</span>
+    <div class="login">
+      <div class="brand">
+        <div class="mark">MC</div>
+        <span>Momo Covert</span>
+      </div>
+
+      <div class="heading">
+        <h1>Welcome back</h1>
+        <p>Enter your 4-digit PIN to open your wallet.</p>
+      </div>
+
+      <label class="field">
+        <span>MoMo number</span>
+        <input v-model="msisdn" inputmode="tel" maxlength="12" placeholder="024 000 0000" />
+      </label>
+
+      <div class="pin">
+        <PinDots :filled="pin.length" :error="Boolean(error)" :busy="busy" />
+        <div class="pin__status">
+          <template v-if="busy">
+            <AppSpinner size="sm" />
+            <span>Checking PIN…</span>
+          </template>
+          <p v-else-if="error" class="pin__error">{{ error }}</p>
+          <p v-else class="pin__hint">Your PIN stays on the server.</p>
+        </div>
+      </div>
+
+      <Keypad :disabled="busy" @digit="onDigit" @backspace="pin = pin.slice(0, -1)" />
+
+      <p class="footer">
+        New here?
+        <NuxtLink to="/signup">Create an account</NuxtLink>
+      </p>
     </div>
-
-    <div class="heading">
-      <h1>Welcome back</h1>
-      <p>Enter your 4-digit PIN to open your wallet.</p>
-    </div>
-
-    <label class="field">
-      <span>MoMo number</span>
-      <input v-model="msisdn" inputmode="tel" maxlength="12" placeholder="024 000 0000" />
-    </label>
-
-    <div class="pin">
-      <PinDots :filled="pin.length" :error="Boolean(error)" />
-      <p v-if="busy" class="status">Checking PIN…</p>
-      <p v-else-if="error" class="error">{{ error }}</p>
-      <p v-else class="status">Your PIN stays on the server.</p>
-    </div>
-
-    <Keypad :disabled="busy" @digit="onDigit" @backspace="pin = pin.slice(0, -1)" />
-
-    <p class="footer">
-      New here?
-      <NuxtLink to="/signup">Create an account</NuxtLink>
-    </p>
   </Screen>
 </template>
 
@@ -66,11 +73,19 @@ function onDigit(digit: string) {
 </script>
 
 <style scoped>
+.login {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding-bottom: 12px;
+}
+
 .brand {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 8px;
   color: var(--ink-soft);
   font-size: 13px;
   font-weight: 600;
@@ -85,26 +100,33 @@ function onDigit(digit: string) {
 }
 
 .heading {
-  margin: 28px 0 20px;
+  margin: 28px 0 22px;
+  text-align: center;
 }
 
 .heading h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: 28px;
+  letter-spacing: -0.03em;
 }
 
 .heading p {
   margin: 8px 0 0;
   color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.4;
 }
 
 .field {
   display: grid;
   gap: 8px;
-  margin-bottom: 28px;
+  margin: 0 auto 28px;
+  width: 100%;
+  max-width: 320px;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-soft);
+  text-align: left;
 }
 
 .field input {
@@ -113,29 +135,39 @@ function onDigit(digit: string) {
   border-radius: var(--radius-md);
   padding: 0 14px;
   background: var(--surface);
+  box-shadow: 0 1px 0 rgba(11, 11, 12, 0.03);
 }
 
 .pin {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 
-.status,
-.error {
-  margin: 12px 0 0;
+.pin__status {
+  min-height: 28px;
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   font-size: 13px;
+  color: var(--ink-soft);
 }
 
-.status {
+.pin__hint {
+  margin: 0;
   color: var(--ink-faint);
 }
 
-.error {
+.pin__error {
+  margin: 0;
   color: var(--danger);
+  font-weight: 600;
 }
 
 .footer {
-  margin-top: 28px;
+  margin-top: auto;
+  padding-top: 28px;
   text-align: center;
   color: var(--ink-soft);
   font-size: 14px;

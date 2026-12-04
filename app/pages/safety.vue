@@ -1,22 +1,44 @@
 <template>
   <div class="page">
     <Screen scroll>
-      <ScreenHeader title="MoMo Safety" back @back="navigateTo('/security')" />
+      <ScreenHeader
+        title="MoMo Safety"
+        back
+        :center="phase === 'locked'"
+        @back="navigateTo('/security')"
+      />
 
       <!-- PIN gate -->
       <template v-if="phase === 'locked'">
-        <p class="gate-copy">Enter your MoMo PIN to continue.</p>
-        <div class="gate-pin">
-          <PinDots :filled="gatePin.length" :error="Boolean(gateError)" />
-          <p v-if="gateBusy" class="status">Checking PIN…</p>
-          <p v-else-if="gateError" class="error">{{ gateError }}</p>
-          <p v-else class="status">Confirm it’s you before opening MoMo Safety.</p>
+        <div class="gate">
+          <div class="gate__hero">
+            <div class="gate__icon" aria-hidden="true">◎</div>
+            <h2 class="gate__title">Enter your MoMo PIN</h2>
+            <p class="gate__copy">Confirm it’s you before opening MoMo Safety.</p>
+          </div>
+
+          <div class="gate__pin">
+            <PinDots
+              :filled="gatePin.length"
+              :error="Boolean(gateError)"
+              :busy="gateBusy"
+            />
+            <div class="gate__status">
+              <template v-if="gateBusy">
+                <AppSpinner size="sm" />
+                <span>Checking PIN…</span>
+              </template>
+              <p v-else-if="gateError" class="gate__error">{{ gateError }}</p>
+              <p v-else class="gate__hint">4-digit PIN</p>
+            </div>
+          </div>
+
+          <Keypad
+            :disabled="gateBusy"
+            @digit="onGateDigit"
+            @backspace="gatePin = gatePin.slice(0, -1)"
+          />
         </div>
-        <Keypad
-          :disabled="gateBusy"
-          @digit="onGateDigit"
-          @backspace="gatePin = gatePin.slice(0, -1)"
-        />
       </template>
 
       <template v-else-if="phase === 'done'">
@@ -395,21 +417,74 @@ async function submit() {
   min-height: 100%;
 }
 
-.gate-copy {
-  margin: 8px 0 24px;
-  color: var(--ink-soft);
-  font-size: 15px;
-}
-
-.gate-pin {
+.gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  margin-bottom: 24px;
+  min-height: calc(100% - 72px);
+  padding: 8px 8px 28px;
 }
 
-.status {
-  margin: 12px 0 0;
+.gate__hero {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  max-width: 280px;
+}
+
+.gate__icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--brand);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 800;
+  box-shadow: 0 10px 24px rgba(255, 204, 0, 0.28);
+}
+
+.gate__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.gate__copy {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.gate__pin {
+  width: 100%;
+  margin-bottom: 28px;
+}
+
+.gate__status {
+  min-height: 28px;
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.gate__hint {
+  margin: 0;
   color: var(--ink-faint);
+}
+
+.gate__error {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 600;
 }
 
 .active-card {
