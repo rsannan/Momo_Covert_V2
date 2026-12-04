@@ -40,6 +40,7 @@ export function useSession() {
   const user = useState<UserDto | null>('session-user', () => null)
   const wallet = useState<WalletDto | null>('session-wallet', () => null)
   const transactions = useState<TransactionDto[]>('session-txs', () => [])
+  const transactionsLoaded = useState('session-txs-loaded', () => false)
   const security = useState<SafetyOverview | null>('session-safety', () => null)
   const ready = useState('session-ready', () => false)
 
@@ -90,6 +91,7 @@ export function useSession() {
       user.value = null
       wallet.value = null
       transactions.value = []
+      transactionsLoaded.value = false
       security.value = null
     }
   }
@@ -102,6 +104,7 @@ export function useSession() {
   async function loadTransactions() {
     const data = await $fetch<{ transactions: TransactionDto[] }>('/api/transactions')
     transactions.value = data.transactions
+    transactionsLoaded.value = true
   }
 
   async function transfer(input: {
@@ -157,6 +160,7 @@ export function useSession() {
     user,
     wallet,
     transactions,
+    transactionsLoaded,
     security,
     ready,
     refreshMe,

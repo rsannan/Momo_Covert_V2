@@ -35,8 +35,13 @@
           <h2>Recent</h2>
           <NuxtLink to="/history">See all</NuxtLink>
         </div>
-        <TransactionRow v-for="tx in transactions.slice(0, 4)" :key="tx.id" :tx="tx" />
-        <p v-if="!transactions.length" class="empty">No transactions yet.</p>
+        <div v-if="!transactionsLoaded" class="loading">
+          <AppSpinner size="sm" color="var(--ink-soft)" />
+        </div>
+        <template v-else>
+          <TransactionRow v-for="tx in transactions.slice(0, 4)" :key="tx.id" :tx="tx" />
+          <p v-if="!transactions.length" class="empty">No transactions yet.</p>
+        </template>
       </section>
     </Screen>
 
@@ -47,7 +52,8 @@
 </template>
 
 <script setup lang="ts">
-const { user, wallet, transactions, loadWallet, loadTransactions, receive } = useSession()
+const { user, wallet, transactions, transactionsLoaded, loadWallet, loadTransactions, receive } =
+  useSession()
 const { openProfile } = useProfileSheet()
 
 const hidden = ref(false)
@@ -159,6 +165,12 @@ async function demoReceive() {
   font-weight: 600;
   text-decoration: none;
   color: var(--ink-soft);
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 16px 0;
 }
 
 .empty {

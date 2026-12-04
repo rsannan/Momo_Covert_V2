@@ -126,7 +126,7 @@ function onDigit(digit: string) {
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-soft);
-  text-align: left;
+  text-align: center;
 }
 
 .field input {
@@ -136,6 +136,7 @@ function onDigit(digit: string) {
   padding: 0 14px;
   background: var(--surface);
   box-shadow: 0 1px 0 rgba(11, 11, 12, 0.03);
+  text-align: center;
 }
 
 .pin {
