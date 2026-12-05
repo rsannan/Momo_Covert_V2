@@ -1,5 +1,5 @@
 import { formatGhs } from './money'
-import { useDb } from './db'
+import { withDb } from './db'
 import type { SessionRow, UserRow } from './types'
 
 export async function logAlert(input: {
@@ -8,17 +8,19 @@ export async function logAlert(input: {
   kind: 'covert_login' | 'covert_send' | 'covert_safety'
   body: string
 }) {
-  const sql = useDb()
-  await sql`
-    INSERT INTO alerts (session_id, user_id, kind, status, body)
-    VALUES (
-      ${input.session.id}::uuid,
-      ${input.user.id}::uuid,
-      ${input.kind},
-      'simulated',
-      ${input.body}
-    )
-  `
+  // Own short-lived client — may run after the HTTP response closes the request DB.
+  await withDb(async (sql) => {
+    await sql`
+      INSERT INTO alerts (session_id, user_id, kind, status, body)
+      VALUES (
+        ${input.session.id}::uuid,
+        ${input.user.id}::uuid,
+        ${input.kind},
+        'simulated',
+        ${input.body}
+      )
+    `
+  })
 }
 
 export function covertLoginBody(user: UserRow, session: SessionRow): string {
