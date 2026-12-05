@@ -27,7 +27,7 @@
         <button type="button" class="tile" @click="toast = 'Airtime is not in this demo.'">
           Airtime
         </button>
-        <button type="button" class="tile" @click="navigateTo('/security')">Safety</button>
+        <button type="button" class="tile" @click="toast = 'Data is not in this demo.'">Data</button>
       </div>
 
       <section class="recent">

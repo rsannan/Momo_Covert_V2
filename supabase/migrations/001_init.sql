@@ -56,7 +56,7 @@ CREATE TABLE safety_settings (
   active boolean NOT NULL DEFAULT true,
   plan varchar(8) NOT NULL DEFAULT '3',
   display_kind covert_display_kind NOT NULL,
-  display_value integer NOT NULL,
+  display_value numeric NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 

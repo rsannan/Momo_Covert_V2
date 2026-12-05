@@ -26,7 +26,7 @@ export function computeCovertBudget(
     return Math.min(real, Math.max(0, Math.floor(value)))
   }
 
-  const percent = Math.min(100, Math.max(0, Math.floor(value)))
+  const percent = Math.min(100, Math.max(0, value))
   return Math.min(real, Math.floor((real * percent) / 100))
 }
 
@@ -35,7 +35,8 @@ export function validateDisplayConfig(
   value: number,
   realBalanceMinor: number,
 ): string | null {
-  if (!Number.isInteger(value) || value <= 0) return 'invalid_request'
+  if (!Number.isFinite(value) || value <= 0) return 'invalid_request'
+  if (kind === 'flat' && !Number.isInteger(value)) return 'invalid_request'
   if (kind === 'percent' && value > 100) return 'invalid_request'
   const budget = computeCovertBudget(realBalanceMinor, kind, value)
   if (budget <= 0 || budget > realBalanceMinor) return 'invalid_request'

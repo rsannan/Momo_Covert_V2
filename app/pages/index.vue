@@ -40,7 +40,7 @@
 
 <script setup lang="ts">
 const { login } = useSession()
-const msisdn = ref('0244123456')
+const msisdn = ref('')
 const pin = ref('')
 const busy = ref(false)
 const error = ref<string | null>(null)

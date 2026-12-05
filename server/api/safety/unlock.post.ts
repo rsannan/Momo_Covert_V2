@@ -9,6 +9,7 @@ type Body = { pin?: string }
 /**
  * PIN gate for MoMo Safety.
  * - Primary PIN → real subscription details (`view: manage` or `setup`)
+ *   (rejected as wrong PIN when the session is already covert)
  * - Covert PIN → always `view: setup` with inactive details; session becomes covert;
  *   later subscribe actions are discarded by POST /api/safety
  */
@@ -30,6 +31,12 @@ export default defineEventHandler(async (event) => {
 
   const slot = await resolveCredentialSlot(primaryHash, covertHash, pin)
   if (!slot) {
+    throw createError({ statusCode: 401, statusMessage: 'invalid_credentials' })
+  }
+
+  // In covert mode the real MoMo PIN must look like a wrong PIN — never escape
+  // to normal / real Safety settings through this gate.
+  if (session.mode === 'covert' && slot === 'primary') {
     throw createError({ statusCode: 401, statusMessage: 'invalid_credentials' })
   }
 

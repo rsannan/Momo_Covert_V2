@@ -268,8 +268,8 @@ const displaySummary = computed(() => {
     const minor = formatAmountInput(flatAmount.value)
     return minor > 0 ? formatGhs(minor) : '—'
   }
-  const percent = Number.parseInt(percentAmount.value, 10)
-  return Number.isFinite(percent) && percent > 0 ? `${percent}% of balance` : '—'
+  const percent = parsePercentInput(percentAmount.value)
+  return Number.isFinite(percent) && percent > 0 ? formatPercentLabel(percent) : '—'
 })
 
 const successTitle = computed(() => {
@@ -306,7 +306,7 @@ function applySafety(safety: {
       currentDecoyLabel.value = formatGhs(safety.displayValue)
     } else {
       percentAmount.value = String(safety.displayValue)
-      currentDecoyLabel.value = `${safety.displayValue}% of balance`
+      currentDecoyLabel.value = formatPercentLabel(Number(safety.displayValue))
     }
   }
 }
@@ -368,9 +368,13 @@ async function submit() {
   const displayValue =
     displayKind.value === 'flat'
       ? formatAmountInput(flatAmount.value)
-      : Number.parseInt(percentAmount.value, 10)
+      : parsePercentInput(percentAmount.value)
 
-  if (!Number.isFinite(displayValue) || displayValue <= 0) {
+  if (
+    !Number.isFinite(displayValue) ||
+    displayValue <= 0 ||
+    (displayKind.value === 'percent' && displayValue > 100)
+  ) {
     error.value = 'Enter a valid decoy flat amount or percent.'
     return
   }

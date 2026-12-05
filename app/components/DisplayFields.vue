@@ -25,9 +25,8 @@
       <span>Percent of balance</span>
       <input
         :value="percentAmount"
-        inputmode="numeric"
-        maxlength="3"
-        placeholder="10"
+        inputmode="decimal"
+        placeholder="12.5"
         @input="$emit('update:percentAmount', ($event.target as HTMLInputElement).value)"
       />
     </label>

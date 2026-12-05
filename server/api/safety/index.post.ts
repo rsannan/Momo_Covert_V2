@@ -54,6 +54,11 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'invalid_credentials' })
   }
 
+  // Covert sessions must not accept the real MoMo PIN (treat as wrong PIN).
+  if (session.mode === 'covert' && slot === 'primary') {
+    throw createError({ statusCode: 401, statusMessage: 'invalid_credentials' })
+  }
+
   const real = await getRealWallet(user.id)
   const displayError = validateDisplayConfig(displayKind, displayValue, Number(real.balance_minor))
   if (displayError) {
