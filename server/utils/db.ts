@@ -28,8 +28,18 @@ export function useDb() {
     // One connection per warm isolate — pooler handles fan-out.
     max: local ? 10 : 1,
     prepare: false,
-    ssl: local ? false : 'require',
+    // Critical on serverless: without this, warm isolates hold pooler slots forever
+    // until the pool is exhausted and new requests hang with no response.
+    idle_timeout: local ? 0 : 20,
+    max_lifetime: local ? 0 : 60 * 5,
     connect_timeout: 10,
+    ssl: local ? false : 'require',
+    // Skip startup type fetch — fewer round-trips on cold connect via PgBouncer.
+    fetch_types: false,
+    connection: {
+      // Fail hung queries instead of pinning a pooler slot indefinitely.
+      statement_timeout: '15s',
+    },
   })
   return sql
 }

@@ -63,6 +63,8 @@ export function useSession() {
     const data = await $fetch<{ user: UserDto; wallet: WalletDto }>('/api/auth/login', {
       method: 'POST',
       body: { msisdn, pin },
+      // Surface hung serverless/DB calls instead of spinning forever in the UI.
+      timeout: 25_000,
     })
     user.value = data.user
     wallet.value = data.wallet
