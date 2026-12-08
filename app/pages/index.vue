@@ -2,8 +2,8 @@
   <Screen scroll>
     <div class="login">
       <div class="brand">
-        <div class="mark">MC</div>
-        <span>Momo Covert</span>
+        <div class="mark">MM</div>
+        <span>MTN MoMo</span>
       </div>
 
       <div class="heading">

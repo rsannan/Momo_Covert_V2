@@ -8,13 +8,13 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      title: 'Momo Covert',
+      title: 'MTN MoMo',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover' },
-        { name: 'description', content: 'Momo Covert — MoMo Safety PIN demo. Not affiliated with MTN.' },
+        { name: 'description', content: 'MTN MoMo — MoMo Safety PIN demo. Not affiliated with MTN.' },
         { name: 'theme-color', content: '#FFCC00' },
-        { name: 'application-name', content: 'Momo Covert' },
-        { name: 'apple-mobile-web-app-title', content: 'Momo Covert' },
+        { name: 'application-name', content: 'MTN MoMo' },
+        { name: 'apple-mobile-web-app-title', content: 'MTN MoMo' },
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },

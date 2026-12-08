@@ -27,9 +27,7 @@ const toast = ref('')
 
 const safetySubtitle = computed(() => {
   if (!security.value) return 'Loading…'
-  return security.value.safetyActive
-    ? 'Active · Safety PIN enabled'
-    : 'Set up MoMo Safety'
+  return security.value.safetyActive ? undefined : 'Set up MoMo Safety'
 })
 
 onMounted(() => {

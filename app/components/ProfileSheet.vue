@@ -43,7 +43,7 @@
       </div>
 
       <button type="button" class="sign-out" @click="confirmSignOut">Sign out</button>
-      <p class="version">Momo Covert · Hackathon demo</p>
+      <p class="version">MTN MoMo · Hackathon demo</p>
       <p v-if="notice" class="notice">{{ notice }}</p>
     </div>
   </SlideOver>

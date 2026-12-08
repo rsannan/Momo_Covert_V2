@@ -1,4 +1,4 @@
-# Momo Covert
+# MTN MoMo
 
 Mobile-first Nuxt 4 demo of a MoMo Safety (duress) PIN. Supabase/Postgres holds the data; Nitro owns every covert decision. Not affiliated with MTN.
 

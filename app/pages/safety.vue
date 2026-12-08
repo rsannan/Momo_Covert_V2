@@ -66,24 +66,6 @@
 
       <!-- Manage (real subscribed, unlocked with primary PIN) -->
       <template v-else-if="phase === 'manage'">
-        <div class="active-card">
-          <div class="active-card__top">
-            <span class="pill">Active</span>
-            <span class="pill pill--soft">{{ planLabel(currentPlan) }}</span>
-          </div>
-          <p class="active-card__title">MoMo Safety</p>
-          <div class="active-card__grid">
-            <div>
-              <span>Shown balance</span>
-              <strong>{{ currentDecoyLabel }}</strong>
-            </div>
-            <div>
-              <span>Safety PIN</span>
-              <strong>Enabled</strong>
-            </div>
-          </div>
-        </div>
-
         <section class="block">
           <button
             type="button"
@@ -230,9 +212,9 @@ const { unlockSafety, subscribeSafety } = useSession()
 type Phase = 'locked' | 'manage' | 'setup' | 'done'
 
 const plans = [
-  { id: '1' as const, title: '1 month', price: 'GHS 5', note: 'Monthly', badge: undefined as string | undefined },
-  { id: '3' as const, title: '3 months', price: 'GHS 12', note: 'Save GHS 3', badge: 'Popular' },
-  { id: '12' as const, title: '12 months', price: 'GHS 40', note: 'Save GHS 20', badge: undefined },
+  { id: '1' as const, title: '1 month', price: 'GHS 1', note: 'Monthly', badge: undefined as string | undefined },
+  { id: '3' as const, title: '3 months', price: 'GHS 3', note: 'Billed every 3 months', badge: undefined },
+  { id: '12' as const, title: '12 months', price: 'GHS 10', note: 'Save GHS 2', badge: 'Best value' },
 ]
 
 const phase = ref<Phase>('locked')
@@ -251,7 +233,6 @@ const saving = ref(false)
 const error = ref<string | null>(null)
 const showPlanPicker = ref(false)
 const currentPlan = ref<'1' | '3' | '12' | null>(null)
-const currentDecoyLabel = ref('—')
 const wasManage = ref(false)
 const changedPin = ref(false)
 const changedPlan = ref(false)
@@ -303,10 +284,8 @@ function applySafety(safety: {
     initialDisplayValue.value = safety.displayValue
     if (safety.displayKind === 'flat') {
       flatAmount.value = (safety.displayValue / 100).toFixed(2)
-      currentDecoyLabel.value = formatGhs(safety.displayValue)
     } else {
       percentAmount.value = String(safety.displayValue)
-      currentDecoyLabel.value = formatPercentLabel(Number(safety.displayValue))
     }
   }
 }
@@ -489,61 +468,6 @@ async function submit() {
   margin: 0;
   color: var(--danger);
   font-weight: 600;
-}
-
-.active-card {
-  margin-bottom: 20px;
-  padding: 16px;
-  border-radius: var(--radius-md);
-  background: var(--success-soft);
-  border: 1px solid rgba(18, 137, 79, 0.18);
-}
-
-.active-card__top {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--success);
-  color: white;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.pill--soft {
-  background: rgba(18, 137, 79, 0.12);
-  color: var(--success);
-}
-
-.active-card__title {
-  margin: 12px 0 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.active-card__grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 14px;
-}
-
-.active-card__grid span {
-  display: block;
-  font-size: 11px;
-  color: var(--ink-soft);
-  margin-bottom: 4px;
-}
-
-.active-card__grid strong {
-  font-size: 14px;
 }
 
 .dropdown {
